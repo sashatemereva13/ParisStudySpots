@@ -53,7 +53,12 @@ export default async function SpotPage({
     getReviews(spot.id),
   ]);
   const average = reviews.length
-    ? reviews.reduce((sum, review) => sum + review.wifi + review.outlets + review.noise + review.comfort, 0) / (reviews.length * 4)
+    ? reviews.reduce(
+        (sum, review) =>
+          sum + review.wifi + review.outlets + review.noise + review.comfort,
+        0,
+      ) /
+      (reviews.length * 4)
     : null;
 
   return (
@@ -106,7 +111,9 @@ export default async function SpotPage({
       <section className="mt-8 rounded-xl border border-stone-200 p-5">
         <h2 className="font-semibold text-stone-900">Student rating</h2>
         <p className="mt-2 text-stone-600">
-          {average === null ? "No ratings yet." : `${average.toFixed(1)} / 5 from ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`}
+          {average === null
+            ? "No ratings yet."
+            : `${average.toFixed(1)} / 5 from ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`}
         </p>
       </section>
 

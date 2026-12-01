@@ -14,7 +14,9 @@ export default async function NewSpotPage() {
       <h1 className="text-3xl font-bold text-stone-900">
         Suggest a study spot
       </h1>
-      <p className="mt-3 text-stone-600">Suggest a place in Paris where students can study.</p>
+      <p className="mt-3 text-stone-600">
+        Suggest a place in Paris where students can study.
+      </p>
       <NewSpotForm areas={areas} />
     </main>
   );
