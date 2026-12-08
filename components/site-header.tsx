@@ -3,7 +3,7 @@ import NavLink from "@/components/nav-link";
 
 export default function SiteHeader() {
   return (
-    <header className="border-b border-stone-200 bg-white">
+    <header className="editorial-header border-b border-stone-200 bg-white">
       <nav
         aria-label="Main navigation"
         className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4"
@@ -12,7 +12,7 @@ export default function SiteHeader() {
           Study Spots Paris
         </Link>
 
-        <div className="flex flex-wrap items-center gap-5 text-sm text-stone-700">
+        <div className="editorial-nav flex flex-wrap items-center gap-5 text-sm text-stone-700">
           <NavLink href="/">Home</NavLink>
           <NavLink href="/spots">All spots</NavLink>
           <NavLink href="/search">Search</NavLink>

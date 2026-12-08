@@ -10,8 +10,9 @@ export const metadata: Metadata = {
 export default async function NewSpotPage() {
   const areas = await getAreas();
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <h1 className="text-3xl font-bold text-stone-900">
+    <main className="editorial-page mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <p className="editorial-kicker">Join the directory</p>
+      <h1 className="editorial-title">
         Suggest a study spot
       </h1>
       <p className="mt-3 text-stone-600">

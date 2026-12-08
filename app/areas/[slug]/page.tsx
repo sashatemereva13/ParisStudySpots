@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAreas, getAreaBySlug, getSpotsByArea } from "@/lib/data";
+import { SpotImage } from "@/components/spot-image";
 
 export const revalidate = 60;
 
@@ -39,7 +40,7 @@ export default async function AreaPage({
   const spots = await getSpotsByArea(area.id);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-12">
+    <main className="editorial-page mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
       <Link
         href="/spots"
         className="text-sm text-stone-600 hover:text-stone-900"
@@ -47,7 +48,8 @@ export default async function AreaPage({
         ← All spots
       </Link>
 
-      <h1 className="mt-6 text-3xl font-bold text-stone-900">
+      <p className="editorial-kicker mt-6">Neighborhood edition</p>
+      <h1 className="editorial-title">
         Study spots in {area.name}
       </h1>
 
@@ -56,20 +58,18 @@ export default async function AreaPage({
           No study spots are listed in this area yet.
         </p>
       ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {spots.map((spot) => (
+        <ul className="editorial-listing mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {spots.map((spot, index) => (
             <li key={spot.id}>
               <Link
                 href={`/spots/${spot.slug}`}
-                className="block rounded-xl border border-stone-200 p-5 hover:border-stone-400"
+                className={`editorial-spot-card editorial-tone-${index % 4}`}
               >
-                <h2 className="text-lg font-semibold text-stone-900">
-                  {spot.name}
-                </h2>
-                <p className="mt-2 text-sm text-stone-600">{spot.address}</p>
-                <p className="mt-2 text-sm capitalize text-stone-500">
-                  {spot.type}
-                </p>
+                <span className="editorial-card-number">LOCAL PICK Nº {String(index + 1).padStart(2, "0")}</span>
+                <span className="editorial-card-art"><SpotImage slug={spot.slug} name={spot.name} className="spot-photo" /></span>
+                <span className="editorial-card-type">{spot.type} · {spot.address.split(",").at(-1)?.trim()}</span>
+                <h2>{spot.name}</h2><span className="editorial-card-address">{spot.address}</span>
+                <span className="editorial-card-hours">{spot.openingHours}</span>
               </Link>
             </li>
           ))}

@@ -2,11 +2,11 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16 text-center">
-      <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">
+    <main className="editorial-page editorial-empty mx-auto w-full max-w-3xl px-6 py-16 text-center">
+      <p className="editorial-kicker">
         404
       </p>
-      <h1 className="mt-3 text-3xl font-bold text-stone-900">
+      <h1 className="editorial-title mt-3">
         We couldn’t find that page
       </h1>
       <p className="mt-4 text-stone-600">

@@ -29,8 +29,8 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col">
         <SiteHeader />
         <div className="flex-1">{children}</div>
-        <footer className="border-t border-stone-200 px-6 py-6 text-center text-sm text-stone-600">
-          Made by students, for students in Paris.
+      <footer className="editorial-footer border-t border-stone-200 px-6 py-6 text-center text-sm text-stone-600">
+          <span>STUDY SPOTS PARIS</span><span>Made by students, for students in Paris.</span><span>Find your focus ↗</span>
         </footer>
       </body>
     </html>

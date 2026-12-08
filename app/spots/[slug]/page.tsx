@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getAreaById, getReviews, getSpotBySlug, getSpots } from "@/lib/data";
 import { CrowdIndicator } from "@/components/crowd-indicator";
 import { ReviewsSection } from "@/components/reviews-section";
+import { SpotImage } from "@/components/spot-image";
 
 export const revalidate = 60;
 
@@ -62,7 +63,7 @@ export default async function SpotPage({
     : null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+    <main className="editorial-page spot-detail mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
       <Link
         href="/spots"
         className="text-sm text-stone-600 hover:text-stone-900"
@@ -70,13 +71,14 @@ export default async function SpotPage({
         ← All spots
       </Link>
 
-      <p className="mt-8 text-sm font-medium capitalize text-stone-500">
+      <p className="editorial-kicker mt-8">
         {spot.type}
       </p>
-      <h1 className="mt-2 text-3xl font-bold text-stone-900">{spot.name}</h1>
-      <p className="mt-3 text-stone-600">{spot.address}</p>
+      <h1 className="editorial-title">{spot.name}</h1>
+      <p className="editorial-lede">{spot.address}</p>
+      <div className="spot-detail-photo"><SpotImage slug={spot.slug} name={spot.name} className="spot-photo" /></div>
 
-      <dl className="mt-8 grid gap-4 rounded-xl border border-stone-200 p-5 sm:grid-cols-2">
+      <dl className="spot-facts mt-8 grid gap-4 sm:grid-cols-3">
         <div>
           <dt className="text-sm text-stone-500">Area</dt>
           <dd className="mt-1 font-medium text-stone-900">
@@ -108,7 +110,7 @@ export default async function SpotPage({
         </div>
       </dl>
 
-      <section className="mt-8 rounded-xl border border-stone-200 p-5">
+      <section className="spot-rating mt-8">
         <h2 className="font-semibold text-stone-900">Student rating</h2>
         <p className="mt-2 text-stone-600">
           {average === null

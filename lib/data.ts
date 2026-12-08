@@ -39,21 +39,49 @@ export async function getSpotsByArea(areaId: number): Promise<Spot[]> {
 }
 
 export async function getReviews(spotId: number): Promise<Review[]> {
-  return reviews.filter((review) => review.spotId === spotId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return reviews
+    .filter((review) => review.spotId === spotId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function getPublicReviews(spotId: number) {
-  return (await getReviews(spotId)).map((review) => ({ id: review.id, spotId: review.spotId, nickname: review.nickname, wifi: review.wifi, outlets: review.outlets, noise: review.noise, comfort: review.comfort, comment: review.comment, createdAt: review.createdAt, updatedAt: review.updatedAt }));
+  return (await getReviews(spotId)).map((review) => ({
+    id: review.id,
+    spotId: review.spotId,
+    nickname: review.nickname,
+    wifi: review.wifi,
+    outlets: review.outlets,
+    noise: review.noise,
+    comfort: review.comfort,
+    comment: review.comment,
+    createdAt: review.createdAt,
+    updatedAt: review.updatedAt,
+  }));
 }
 
-export async function createReview(input: Omit<Review, "id" | "editToken" | "createdAt" | "updatedAt">) {
+export async function createReview(
+  input: Omit<Review, "id" | "editToken" | "createdAt" | "updatedAt">,
+) {
   const now = new Date().toISOString();
-  const review: Review = { ...input, id: nextReviewId++, editToken: crypto.randomUUID(), createdAt: now, updatedAt: now };
+  const review: Review = {
+    ...input,
+    id: nextReviewId++,
+    editToken: crypto.randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+  };
   reviews.push(review);
   return review;
 }
 
-export async function updateReview(id: number, editToken: string, input: Pick<Review, "nickname" | "wifi" | "outlets" | "noise" | "comfort" | "comment">) {
+export async function updateReview(
+  id: number,
+  editToken: string,
+  input: Pick<
+    Review,
+    "nickname" | "wifi" | "outlets" | "noise" | "comfort" | "comment"
+  >,
+) {
   const review = reviews.find((item) => item.id === id);
   if (!review || review.editToken !== editToken) return null;
   Object.assign(review, input, { updatedAt: new Date().toISOString() });
@@ -68,24 +96,43 @@ export async function deleteReview(id: number, editToken: string) {
 }
 
 export async function createCheckIn(spotId: number, crowd: CheckIn["crowd"]) {
-  const checkIn: CheckIn = { id: nextCheckInId++, spotId, crowd, createdAt: new Date().toISOString() };
+  const checkIn: CheckIn = {
+    id: nextCheckInId++,
+    spotId,
+    crowd,
+    createdAt: new Date().toISOString(),
+  };
   checkIns.push(checkIn);
   return checkIn;
 }
 
 export async function getCrowd(spotId: number) {
   const cutoff = Date.now() - 2 * 60 * 60 * 1000;
-  const active = checkIns.filter((item) => item.spotId === spotId && Date.parse(item.createdAt) >= cutoff);
+  const active = checkIns.filter(
+    (item) => item.spotId === spotId && Date.parse(item.createdAt) >= cutoff,
+  );
   const counts = { quiet: 0, busy: 0, full: 0 };
   for (const item of active) counts[item.crowd]++;
   const total = active.length;
-  const level = total ? (Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0] as keyof typeof counts) : null;
+  const level = total
+    ? (Object.entries(counts).sort(
+        (a, b) => b[1] - a[1],
+      )[0][0] as keyof typeof counts)
+    : null;
   return { level, counts, total };
 }
 
-export async function createSpot(input: Omit<Spot, "id" | "slug"> & { slug?: string }) {
-  const slug = (input.slug || input.name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  if (!slug || slug === "new" || spots.some((spot) => spot.slug === slug)) return null;
+export async function createSpot(
+  input: Omit<Spot, "id" | "slug"> & { slug?: string },
+) {
+  const slug = (input.slug || input.name)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (!slug || slug === "new" || spots.some((spot) => spot.slug === slug))
+    return null;
   const spot: Spot = { ...input, id: nextSpotId++, slug };
   spots.push(spot);
   return spot;

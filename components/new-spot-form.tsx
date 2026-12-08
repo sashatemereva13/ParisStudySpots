@@ -21,8 +21,8 @@ export function NewSpotForm({ areas }: { areas: Area[] }) {
     } catch (err) { setError(err instanceof Error ? err.message : "Could not suggest this spot."); }
     finally { setBusy(false); }
   }
-  const field = "rounded-md border border-stone-300 px-3 py-2";
-  return <form onSubmit={submit} className="mt-6 grid gap-4">
+  const field = "editorial-field rounded-md border border-stone-300 px-3 py-2";
+  return <form onSubmit={submit} className="suggestion-form mt-6 grid gap-4">
     <label className="grid gap-1">Name<input name="name" required minLength={2} maxLength={100} className={field} /></label>
     <label className="grid gap-1">Area<select name="areaId" required className={field}>{areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
     <label className="grid gap-1">Type<select name="type" className={field}><option value="library">Library</option><option value="cafe">Café</option><option value="coworking">Coworking</option><option value="other">Other</option></select></label>
