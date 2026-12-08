@@ -1,157 +1,290 @@
-import areasJson from "@/data/areas.json";
-import reviewsJson from "@/data/reviews.json";
-import spotsJson from "@/data/spots.json";
-import type { Area, Review, Spot } from "@/lib/types";
-import type { CheckIn } from "@/lib/types";
+import {
+  Prisma,
+  type Crowd as PrismaCrowd,
+  type SpotType as PrismaSpotType,
+} from "@/generated/prisma/client";
+import type { Area, CheckIn, Review, Spot, SpotType } from "@/lib/types";
+import { prisma } from "@/lib/prisma";
 
-const areas = areasJson as Area[];
-const reviews = reviewsJson as Review[];
-const spots = spotsJson as Spot[];
-let nextSpotId = Math.max(0, ...spots.map((spot) => spot.id)) + 1;
-let nextReviewId = Math.max(0, ...reviews.map((review) => review.id)) + 1;
-let nextCheckInId = 1;
-const checkIns: CheckIn[] = [];
+type ReviewInput = Pick<
+  Review,
+  "nickname" | "wifi" | "outlets" | "noise" | "comfort" | "comment"
+>;
+
+const toSpotType = (type: PrismaSpotType): SpotType =>
+  type.toLowerCase() as SpotType;
+const toPrismaSpotType = (type: SpotType): PrismaSpotType =>
+  type.toUpperCase() as PrismaSpotType;
+
+const toCrowd = (crowd: PrismaCrowd): CheckIn["crowd"] =>
+  crowd.toLowerCase() as CheckIn["crowd"];
+const toPrismaCrowd = (crowd: CheckIn["crowd"]): PrismaCrowd =>
+  crowd.toUpperCase() as PrismaCrowd;
+
+function toSpot(row: {
+  id: number;
+  slug: string;
+  name: string;
+  areaId: number;
+  type: PrismaSpotType;
+  address: string;
+  openingHours: string;
+  coffeePrice: number | null;
+}): Spot {
+  return { ...row, type: toSpotType(row.type) };
+}
+
+function toReview(row: {
+  id: number;
+  spotId: number;
+  nickname: string;
+  wifi: number;
+  outlets: number;
+  noise: number;
+  comfort: number;
+  comment: string;
+  editToken: string;
+  createdAt: Date;
+  updatedAt: Date;
+}): Review {
+  return {
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toCheckIn(row: {
+  id: number;
+  spotId: number;
+  crowd: PrismaCrowd;
+  createdAt: Date;
+}): CheckIn {
+  return {
+    ...row,
+    crowd: toCrowd(row.crowd),
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function hasPrismaCode(
+  error: unknown,
+  code: "P2002" | "P2003" | "P2025",
+): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
+  );
+}
 
 export async function getAreaById(id: number): Promise<Area | null> {
-  return areas.find((area) => area.id === id) ?? null;
+  return prisma.area.findUnique({ where: { id } });
 }
 
 export async function getAreas(): Promise<Area[]> {
-  return areas;
+  return prisma.area.findMany({ orderBy: { id: "asc" } });
 }
 
 export async function getAreaBySlug(slug: string): Promise<Area | null> {
-  return areas.find((area) => area.slug === slug) ?? null;
+  return prisma.area.findUnique({ where: { slug } });
 }
 
 export async function getSpots(): Promise<Spot[]> {
-  return spots;
+  const rows = await prisma.spot.findMany({ orderBy: { id: "asc" } });
+  return rows.map(toSpot);
 }
 
 export async function getSpotBySlug(slug: string): Promise<Spot | null> {
-  // Simulate a brief lookup delay so the spot page loading state can be seen.
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  return spots.find((spot) => spot.slug === slug) ?? null;
+  const row = await prisma.spot.findUnique({ where: { slug } });
+  return row ? toSpot(row) : null;
 }
 
 export async function getSpotsByArea(areaId: number): Promise<Spot[]> {
-  return spots.filter((spot) => spot.areaId === areaId);
+  const rows = await prisma.spot.findMany({
+    where: { areaId },
+    orderBy: { id: "asc" },
+  });
+  return rows.map(toSpot);
 }
 
 export async function getReviews(spotId: number): Promise<Review[]> {
-  return reviews
-    .filter((review) => review.spotId === spotId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = await prisma.review.findMany({
+    where: { spotId },
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map(toReview);
 }
 
 export async function getPublicReviews(spotId: number) {
-  return (await getReviews(spotId)).map((review) => ({
-    id: review.id,
-    spotId: review.spotId,
-    nickname: review.nickname,
-    wifi: review.wifi,
-    outlets: review.outlets,
-    noise: review.noise,
-    comfort: review.comfort,
-    comment: review.comment,
-    createdAt: review.createdAt,
-    updatedAt: review.updatedAt,
-  }));
+  return (await getReviews(spotId)).map(
+    ({ editToken: _editToken, ...review }) => review,
+  );
 }
 
 export async function createReview(
-  input: Omit<Review, "id" | "editToken" | "createdAt" | "updatedAt">,
-) {
-  const now = new Date().toISOString();
-  const review: Review = {
-    ...input,
-    id: nextReviewId++,
-    editToken: crypto.randomUUID(),
-    createdAt: now,
-    updatedAt: now,
-  };
-  reviews.push(review);
-  return review;
+  input: ReviewInput & { spotId: number },
+): Promise<Review> {
+  const row = await prisma.review.create({
+    data: { ...input, editToken: crypto.randomUUID() },
+  });
+  return toReview(row);
 }
 
 export async function updateReview(
   id: number,
   editToken: string,
-  input: Pick<
-    Review,
-    "nickname" | "wifi" | "outlets" | "noise" | "comfort" | "comment"
-  >,
-) {
-  const review = reviews.find((item) => item.id === id);
-  if (!review || review.editToken !== editToken) return null;
-  Object.assign(review, input, { updatedAt: new Date().toISOString() });
-  return review;
+  input: ReviewInput,
+): Promise<
+  | { status: "updated"; review: Review }
+  | { status: "not-found" }
+  | { status: "wrong-token" }
+> {
+  const updated = await prisma.review.updateMany({
+    where: { id, editToken },
+    data: input,
+  });
+  if (updated.count === 1) {
+    const row = await prisma.review.findUniqueOrThrow({ where: { id } });
+    return { status: "updated", review: toReview(row) };
+  }
+
+  const existing = await prisma.review.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  return existing ? { status: "wrong-token" } : { status: "not-found" };
 }
 
-export async function deleteReview(id: number, editToken: string) {
-  const index = reviews.findIndex((item) => item.id === id);
-  if (index < 0 || reviews[index].editToken !== editToken) return false;
-  reviews.splice(index, 1);
-  return true;
+export type DeleteReviewResult = "deleted" | "not-found" | "wrong-token";
+
+export async function deleteReview(
+  id: number,
+  editToken: string,
+): Promise<DeleteReviewResult> {
+  const deleted = await prisma.review.deleteMany({
+    where: { id, editToken },
+  });
+
+  if (deleted.count === 1) return "deleted";
+
+  const review = await prisma.review.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  return review ? "wrong-token" : "not-found";
 }
 
-export async function createCheckIn(spotId: number, crowd: CheckIn["crowd"]) {
-  const checkIn: CheckIn = {
-    id: nextCheckInId++,
-    spotId,
-    crowd,
-    createdAt: new Date().toISOString(),
-  };
-  checkIns.push(checkIn);
-  return checkIn;
+export async function createCheckIn(
+  spotId: number,
+  crowd: CheckIn["crowd"],
+): Promise<CheckIn> {
+  const row = await prisma.checkIn.create({
+    data: { spotId, crowd: toPrismaCrowd(crowd) },
+  });
+  return toCheckIn(row);
 }
 
 export async function getCrowd(spotId: number) {
-  const cutoff = Date.now() - 2 * 60 * 60 * 1000;
-  const active = checkIns.filter(
-    (item) => item.spotId === spotId && Date.parse(item.createdAt) >= cutoff,
-  );
+  const since = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  const rows = await prisma.checkIn.groupBy({
+    by: ["crowd"],
+    where: { spotId, createdAt: { gte: since } },
+    _count: { _all: true },
+  });
+
   const counts = { quiet: 0, busy: 0, full: 0 };
-  for (const item of active) counts[item.crowd]++;
-  const total = active.length;
-  const level = total
-    ? (Object.entries(counts).sort(
-        (a, b) => b[1] - a[1],
-      )[0][0] as keyof typeof counts)
-    : null;
+  for (const row of rows) {
+    counts[toCrowd(row.crowd)] = row._count._all;
+  }
+
+  const total = counts.quiet + counts.busy + counts.full;
+  const level =
+    total === 0
+      ? null
+      : (Object.entries(counts).sort(
+          ([, a], [, b]) => b - a,
+        )[0][0] as CheckIn["crowd"]);
+
   return { level, counts, total };
 }
 
 export async function createSpot(
   input: Omit<Spot, "id" | "slug"> & { slug?: string },
-) {
+): Promise<{ spot: Spot; editToken: string } | null> {
   const slug = (input.slug || input.name)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  if (!slug || slug === "new" || spots.some((spot) => spot.slug === slug))
-    return null;
-  const spot: Spot = { ...input, id: nextSpotId++, slug };
-  spots.push(spot);
-  return spot;
+
+  if (!slug || slug === "new") return null;
+
+  try {
+    const editToken = crypto.randomUUID();
+    const row = await prisma.spot.create({
+      data: {
+        slug,
+        name: input.name,
+        areaId: input.areaId,
+        type: toPrismaSpotType(input.type),
+        address: input.address,
+        openingHours: input.openingHours,
+        coffeePrice: input.coffeePrice,
+        editToken,
+      },
+    });
+    return { spot: toSpot(row), editToken };
+  } catch (error) {
+    if (hasPrismaCode(error, "P2002") || hasPrismaCode(error, "P2003")) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export type SpotMutationResult = "updated" | "deleted" | "not-found" | "wrong-token" | "conflict";
+
+export async function updateSpot(id: number, token: string, input: Omit<Spot, "id" | "slug">): Promise<SpotMutationResult> {
+  const result = await prisma.spot.updateMany({ where: { id, editToken: token }, data: { ...input, type: toPrismaSpotType(input.type) } });
+  if (result.count) return "updated";
+  const current = await prisma.spot.findUnique({ where: { id }, select: { editToken: true } });
+  return !current ? "not-found" : current.editToken ? "wrong-token" : "wrong-token";
+}
+
+export async function deleteSpot(id: number, token: string): Promise<SpotMutationResult> {
+  const result = await prisma.spot.deleteMany({ where: { id, editToken: token } });
+  if (result.count) return "deleted";
+  const current = await prisma.spot.findUnique({ where: { id }, select: { id: true } });
+  return current ? "wrong-token" : "not-found";
 }
 
 export async function searchSpots(
   query: string,
   type?: string,
+  areaId?: number,
+  coffeeAvailable?: boolean,
 ): Promise<Spot[]> {
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = query.trim();
 
-  return spots.filter((spot) => {
-    const matchesQuery =
-      normalizedQuery.length === 0 ||
-      spot.name.toLowerCase().includes(normalizedQuery) ||
-      spot.address.toLowerCase().includes(normalizedQuery);
-
-    const matchesType = !type || spot.type === type;
-
-    return matchesQuery && matchesType;
+  const rows = await prisma.spot.findMany({
+    where: {
+      AND: [
+        normalizedQuery
+          ? {
+              OR: [
+                { name: { contains: normalizedQuery, mode: "insensitive" } },
+                { address: { contains: normalizedQuery, mode: "insensitive" } },
+              ],
+            }
+          : {},
+        type ? { type: toPrismaSpotType(type as SpotType) } : {},
+        areaId ? { areaId } : {},
+        coffeeAvailable ? { coffeePrice: { not: null } } : {},
+      ],
+    },
+    orderBy: { name: "asc" },
   });
+
+  return rows.map(toSpot);
 }

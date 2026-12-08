@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SpotType {
+  LIBRARY
+  CAFE
+  COWORKING
+  OTHER
+}
+
+enum Crowd {
+  QUIET
+  BUSY
+  FULL
+}
+
+model Area {
+  id    Int    @id @default(autoincrement())
+  slug  String @unique
+  name  String
+  spots Spot[]
+}
+
+model Spot {
+  id           Int       @id @default(autoincrement())
+  slug         String    @unique
+  name         String
+  type         SpotType
+  address      String
+  openingHours String
+  coffeePrice  Float?
+  editToken    String?
+  areaId       Int
+  area         Area      @relation(fields: [areaId], references: [id])
+  reviews      Review[]
+  checkIns     CheckIn[]
+  createdAt    DateTime  @default(now())
+
+  @@index([areaId])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  spotId    Int
+  spot      Spot     @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  nickname  String
+  wifi      Int
+  outlets   Int
+  noise     Int
+  comfort   Int
+  comment   String
+  editToken String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([spotId])
+}
+
+model CheckIn {
+  id        Int      @id @default(autoincrement())
+  spotId    Int
+  spot      Spot     @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  crowd     Crowd
+  createdAt DateTime @default(now())
+
+  @@index([spotId, createdAt])
+}

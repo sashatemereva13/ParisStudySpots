@@ -1,0 +1,12 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Spot, SpotType } from "@/lib/types";
+export function SpotOwnerControls({ spot, areas }: { spot: Spot; areas: {id:number;name:string}[] }) {
+ const [token,setToken]=useState(""); const [error,setError]=useState(""); const [busy,setBusy]=useState(false); const router=useRouter();
+ useEffect(()=>{const all=JSON.parse(localStorage.getItem("study-spot-tokens")||"{}");setToken(all[spot.id]||"");},[spot.id]);
+ if(!token) return null;
+ async function edit(){const name=prompt("Name",spot.name);if(name===null)return;const address=prompt("Address",spot.address);if(address===null)return;const openingHours=prompt("Opening hours",spot.openingHours);if(openingHours===null)return;const areaId=Number(prompt("Area ID ("+areas.map(a=>`${a.id}: ${a.name}`).join(", ")+")",String(spot.areaId)));if(!areaId)return;const type=prompt("Type: library, cafe, coworking, other",spot.type) as SpotType|null;if(type===null)return;const price=prompt("Coffee price (blank if unknown)",spot.coffeePrice?.toString()||"");if(price===null)return;setBusy(true);setError("");try{const r=await fetch(`/api/spots/${spot.id}`,{method:"PATCH",headers:{"content-type":"application/json","x-edit-token":token},body:JSON.stringify({name,address,openingHours,areaId,type,coffeePrice:price.trim()?Number(price):null})});const d=await r.json();if(!r.ok)throw Error(d.error||"Could not update spot");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Could not update spot");}finally{setBusy(false)}}
+ async function remove(){if(!confirm("Delete this spot and its reviews and check-ins?"))return;setBusy(true);setError("");try{const r=await fetch(`/api/spots/${spot.id}`,{method:"DELETE",headers:{"x-edit-token":token}});if(!r.ok)throw Error("Could not delete spot");const all=JSON.parse(localStorage.getItem("study-spot-tokens")||"{}");delete all[spot.id];localStorage.setItem("study-spot-tokens",JSON.stringify(all));router.push("/spots");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Could not delete spot");}finally{setBusy(false)}}
+ return <div className="my-5 flex gap-3"><button disabled={busy} onClick={edit} className="underline">Edit your spot</button><button disabled={busy} onClick={remove} className="text-red-700 underline">Delete your spot</button>{error&&<span role="alert">{error}</span>}</div>
+}

@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: paris-study-spots-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: paris_study_spots
+      POSTGRES_USER: paris_study_spots
+      POSTGRES_PASSWORD: local_dev_password
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - paris-study-spots-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U paris_study_spots -d paris_study_spots"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  paris-study-spots-postgres:

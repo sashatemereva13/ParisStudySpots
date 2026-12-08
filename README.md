@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Paris Study Spots
 
-## Getting Started
+A directory of study spots in Paris with reviews, crowd check-ins, and search. Built with Next.js, Prisma 7, and PostgreSQL.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20 or newer
+- Docker Desktop with Docker Compose
+
+## Set up from a fresh clone
+
+Run these commands from the project root:
+
+```bash
+docker compose up -d
+cp .env.example .env
+npm ci
+npx prisma migrate deploy
+npm run reset-data
+npm run build
+npm start
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+The local PostgreSQL connection is configured in `.env.example`. The `.env` file contains local settings and should not be committed. `npm run reset-data` repopulates the database from the seed JSON files in `data/`.
+
+## Development
+
+Start PostgreSQL and create the local environment file once:
+
+```bash
+docker compose up -d
+cp .env.example .env
+```
+
+Install dependencies and apply migrations:
+
+```bash
+npm ci
+npx prisma migrate deploy
+npm run reset-data
+```
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For schema changes during development, create and apply a migration with:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run db:migrate -- --name describe-your-change
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Useful commands
 
-## Learn More
+```bash
+npm run lint          # Lint the project
+npm run build         # Build the production app
+npm start             # Serve the production build
+npx prisma studio     # Browse the local database
+npm run reset-data    # Reset and reseed the database
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Database notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The Docker Compose service runs PostgreSQL locally on `127.0.0.1:5432` and stores its data in a named volume. Prisma schema and committed migrations are in `prisma/`; the generated client is written to `generated/` and is not committed.

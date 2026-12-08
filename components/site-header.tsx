@@ -15,7 +15,6 @@ export default function SiteHeader() {
         <div className="editorial-nav flex flex-wrap items-center gap-5 text-sm text-stone-700">
           <NavLink href="/">Home</NavLink>
           <NavLink href="/spots">All spots</NavLink>
-          <NavLink href="/search">Search</NavLink>
           <NavLink href="/spots/new">Suggest a spot</NavLink>
         </div>
       </nav>

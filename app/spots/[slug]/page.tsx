@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAreaById, getReviews, getSpotBySlug, getSpots } from "@/lib/data";
+import { getAreaById, getAreas, getReviews, getSpotBySlug, getSpots } from "@/lib/data";
 import { CrowdIndicator } from "@/components/crowd-indicator";
 import { ReviewsSection } from "@/components/reviews-section";
 import { SpotImage } from "@/components/spot-image";
+import { SpotOwnerControls } from "@/components/spot-owner-controls";
 
 export const revalidate = 60;
 
@@ -49,9 +50,10 @@ export default async function SpotPage({
     notFound();
   }
 
-  const [area, reviews] = await Promise.all([
+  const [area, reviews, areas] = await Promise.all([
     getAreaById(spot.areaId),
     getReviews(spot.id),
+    getAreas(),
   ]);
   const average = reviews.length
     ? reviews.reduce(
@@ -76,6 +78,7 @@ export default async function SpotPage({
       </p>
       <h1 className="editorial-title">{spot.name}</h1>
       <p className="editorial-lede">{spot.address}</p>
+      <SpotOwnerControls spot={spot} areas={areas} />
       <div className="spot-detail-photo"><SpotImage slug={spot.slug} name={spot.name} className="spot-photo" /></div>
 
       <dl className="spot-facts mt-8 grid gap-4 sm:grid-cols-3">

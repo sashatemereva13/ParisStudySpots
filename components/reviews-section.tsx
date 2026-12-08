@@ -230,6 +230,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
         <label className="grid gap-1 text-sm">
           Comment
           <textarea
+            required
             maxLength={500}
             value={form.comment}
             onChange={(e) => setForm({ ...form, comment: e.target.value })}
