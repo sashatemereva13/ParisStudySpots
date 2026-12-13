@@ -72,7 +72,7 @@ export default async function SpotPage({
         <PageIntro kicker={spotTypeLabel[spot.type]} title={spot.name} lede={spot.address} />
 
         <div className="relative mt-10 aspect-[16/9] overflow-hidden border border-line bg-tone-sand">
-          <SpotImage slug={spot.slug} name={spot.name} sizes="(max-width: 896px) 100vw, 896px" />
+          <SpotImage slug={spot.slug} name={spot.name} photoUrl={spot.photoUrl} sizes="(max-width: 896px) 100vw, 896px" />
         </div>
 
         <dl className="mt-10 grid gap-6 border-y border-ink py-6 sm:grid-cols-3">

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createCheckIn, getSpotBySlug } from "@/lib/data";
 import { validateCheckIn } from "@/lib/validation";
+import { withErrorHandling } from "@/lib/api";
 
 type Context = { params: Promise<{ slug: string }> };
 
-export async function POST(request: Request, { params }: Context) {
+export const POST = withErrorHandling(async (request: Request, { params }: Context) => {
   const { slug } = await params;
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "Malformed JSON body" }, { status: 400 });
@@ -20,4 +21,4 @@ export async function POST(request: Request, { params }: Context) {
     (body as { crowd: "quiet" | "busy" | "full" }).crowd,
   );
   return NextResponse.json(checkIn, { status: 201 });
-}
+});

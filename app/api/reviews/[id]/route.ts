@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { deleteReview, updateReview } from "@/lib/data";
+import { deleteReview, getReviewSpotId, updateReview } from "@/lib/data";
+import { revalidateSpotPage } from "@/lib/revalidate";
 import { validateReview } from "@/lib/validation";
+import { withErrorHandling } from "@/lib/api";
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: Context) {
+export const PATCH = withErrorHandling(async (request: Request, { params }: Context) => {
   const id = Number((await params).id);
 
   if (!Number.isInteger(id) || id < 1) {
@@ -33,11 +35,12 @@ export async function PATCH(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Invalid edit token" }, { status: 403 });
   }
 
+  await revalidateSpotPage(result.review.spotId);
   const { editToken: _editToken, ...publicReview } = result.review;
   return NextResponse.json(publicReview);
-}
+});
 
-export async function DELETE(request: Request, { params }: Context) {
+export const DELETE = withErrorHandling(async (request: Request, { params }: Context) => {
   const id = Number((await params).id);
 
   if (!Number.isInteger(id) || id < 1) {
@@ -49,6 +52,7 @@ export async function DELETE(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Invalid edit token" }, { status: 403 });
   }
 
+  const spotId = await getReviewSpotId(id);
   const result = await deleteReview(id, token);
 
   if (result === "not-found") {
@@ -59,5 +63,6 @@ export async function DELETE(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Invalid edit token" }, { status: 403 });
   }
 
+  await revalidateSpotPage(spotId);
   return new Response(null, { status: 204 });
-}
+});

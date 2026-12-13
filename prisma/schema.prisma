@@ -40,9 +40,19 @@ model Spot {
   area         Area      @relation(fields: [areaId], references: [id])
   reviews      Review[]
   checkIns     CheckIn[]
+  photo        SpotPhoto?
   createdAt    DateTime  @default(now())
 
   @@index([areaId])
+}
+
+/// One optional uploaded photo per spot, kept in its own table so spot lists never load image bytes.
+model SpotPhoto {
+  spotId    Int      @id
+  spot      Spot     @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mimeType  String
+  updatedAt DateTime @updatedAt
 }
 
 model Review {

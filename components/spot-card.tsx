@@ -27,6 +27,7 @@ export function SpotCard({
         <SpotImage
           slug={spot.slug}
           name={spot.name}
+          photoUrl={spot.photoUrl}
           className="transition-transform duration-700 ease-out group-hover:scale-[1.035]"
         />
       </span>

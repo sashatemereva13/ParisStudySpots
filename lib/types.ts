@@ -15,7 +15,12 @@ export type Spot = {
   address: string;
   openingHours: string;
   coffeePrice: number | null;
+  /** Uploaded photo, versioned so browsers refetch after a replacement. */
+  photoUrl: string | null;
 };
+
+/** The fields a person can type in when creating or editing a spot. */
+export type SpotInput = Omit<Spot, "id" | "slug" | "photoUrl">;
 
 export type Review = {
   id: number;

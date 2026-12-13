@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { deleteSpot, getAreaById, getSpotById, updateSpot } from "@/lib/data";
 import { validateSpot } from "@/lib/validation";
+import { revalidateSpot } from "@/lib/revalidate";
+import { withErrorHandling } from "@/lib/api";
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: Context) {
+export const PATCH = withErrorHandling(async (request: Request, { params }: Context) => {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: "Spot not found" }, { status: 404 });
   const token = request.headers.get("x-edit-token");
@@ -18,13 +19,11 @@ export async function PATCH(request: Request, { params }: Context) {
   const result = await updateSpot(id, token, body);
   if (result === "not-found") return NextResponse.json({ error: "Spot not found" }, { status: 404 });
   if (result === "wrong-token") return NextResponse.json({ error: "Invalid edit token" }, { status: 403 });
-  const spot = await getSpotById(id);
-  if (spot) revalidatePath(`/spots/${spot.slug}`);
-  revalidatePath("/spots");
+  await revalidateSpot(await getSpotById(id));
   return NextResponse.json({ ok: true });
-}
+});
 
-export async function DELETE(request: Request, { params }: Context) {
+export const DELETE = withErrorHandling(async (request: Request, { params }: Context) => {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: "Spot not found" }, { status: 404 });
   const token = request.headers.get("x-edit-token");
@@ -33,12 +32,6 @@ export async function DELETE(request: Request, { params }: Context) {
   const result = await deleteSpot(id, token);
   if (result === "not-found") return NextResponse.json({ error: "Spot not found" }, { status: 404 });
   if (result === "wrong-token") return NextResponse.json({ error: "Invalid edit token" }, { status: 403 });
-  revalidatePath("/");
-  revalidatePath("/spots");
-  if (spot) {
-    revalidatePath(`/spots/${spot.slug}`);
-    const area = await getAreaById(spot.areaId);
-    if (area) revalidatePath(`/areas/${area.slug}`);
-  }
+  await revalidateSpot(spot);
   return new Response(null, { status: 204 });
-}
+});

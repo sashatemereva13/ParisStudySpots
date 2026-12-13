@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { PublicReview } from "@/lib/types";
 import { readTokenMap, writeTokenMap } from "@/lib/client-tokens";
 import { Field, FormMessage, button, input, panel, panelTitle } from "@/components/ui";
@@ -29,6 +30,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
   const getTokens = () => readTokenMap("study-spot-review-tokens");
 
@@ -69,6 +71,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       setReviews((current) => [data.review, ...(current || [])]);
       setForm(emptyForm);
       setNotice("Your review was added.");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not submit your review.",
@@ -102,6 +105,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
           null,
       );
       setNotice("Your review was updated.");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not update your review.",
@@ -130,6 +134,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
         (current) => current?.filter((item) => item.id !== review.id) ?? null,
       );
       setNotice("Your review was deleted.");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not delete your review.",

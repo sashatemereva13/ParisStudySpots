@@ -1,12 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import type { Spot, SpotType } from "@/lib/types";
+import type { Spot, SpotInput, SpotType } from "@/lib/types";
 import { readTokenMap, writeTokenMap } from "@/lib/client-tokens";
+import { PhotoField, removeSpotPhoto, uploadSpotPhoto } from "@/components/photo-field";
 import { Field, FormMessage, button, input, label, panel, panelTitle, spotTypeLabel } from "@/components/ui";
 
-type Fields = Omit<Spot, "id" | "slug">;
+type Fields = SpotInput;
 type Area = { id: number; name: string };
+
+/** Re-read the token when another tab changes localStorage. */
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
 export function SpotOwnerControls({
   spot,
   areas,
@@ -14,7 +21,12 @@ export function SpotOwnerControls({
   spot: Spot;
   areas: Area[];
 }) {
-  const [token, setToken] = useState("");
+  // localStorage only exists in the browser: the server snapshot is "", so the server HTML never shows owner controls.
+  const token = useSyncExternalStore(
+    subscribeToStorage,
+    () => readTokenMap("study-spot-tokens")[spot.id] || "",
+    () => "",
+  );
   const [editing, setEditing] = useState(false);
   const [fields, setFields] = useState<Fields>({
     name: spot.name,
@@ -26,11 +38,9 @@ export function SpotOwnerControls({
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
   const router = useRouter();
-  useEffect(
-    () => setToken(readTokenMap("study-spot-tokens")[spot.id] || ""),
-    [spot.id],
-  );
   if (!token) return null;
   function change<K extends keyof Fields>(key: K, value: Fields[K]) {
     setFields((current) => ({ ...current, [key]: value }));
@@ -51,6 +61,18 @@ export function SpotOwnerControls({
         return;
       }
       if (!response.ok) throw new Error(data.error || "Could not update spot");
+      const photoProblem = photo
+        ? await uploadSpotPhoto(spot.id, token, photo)
+        : removePhoto
+          ? await removeSpotPhoto(spot.id, token)
+          : null;
+      if (photoProblem) {
+        setErrors({ photo: photoProblem });
+        router.refresh();
+        return;
+      }
+      setPhoto(null);
+      setRemovePhoto(false);
       setEditing(false);
       router.refresh();
     } catch (e) {
@@ -143,6 +165,24 @@ export function SpotOwnerControls({
               onChange={(e) => change("coffeePrice", e.target.value === "" ? null : Number(e.target.value))}
             />
           </Field>
+          <PhotoField
+            file={photo}
+            onChange={(next) => {
+              setPhoto(next);
+              if (next) setRemovePhoto(false);
+            }}
+            currentUrl={removePhoto ? null : spot.photoUrl}
+            onRemoveCurrent={() => setRemovePhoto(true)}
+            error={errors.photo}
+          />
+          {removePhoto && !photo && (
+            <p className="text-sm text-ink-muted">
+              The current photo will be removed when you save.{" "}
+              <button type="button" onClick={() => setRemovePhoto(false)} className={button.link}>
+                Keep it
+              </button>
+            </p>
+          )}
           {errors.form && <FormMessage tone="error">{errors.form}</FormMessage>}
           <div className="flex flex-wrap items-center gap-3">
             <button disabled={busy} className={button.primary}>
@@ -153,6 +193,8 @@ export function SpotOwnerControls({
               onClick={() => {
                 setEditing(false);
                 setErrors({});
+                setPhoto(null);
+                setRemovePhoto(false);
               }}
               className={button.secondary}
             >

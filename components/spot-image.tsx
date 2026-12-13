@@ -24,15 +24,18 @@ const spotImages: Record<string, string> = {
 export function SpotImage({
   slug,
   name,
+  photoUrl = null,
   className = "",
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   slug: string;
   name: string;
+  /** An uploaded photo; takes precedence over the bundled ones. */
+  photoUrl?: string | null;
   className?: string;
   sizes?: string;
 }) {
-  const src = spotImages[slug];
+  const src = photoUrl ?? spotImages[slug];
   if (!src) {
     return (
       <span
@@ -50,6 +53,9 @@ export function SpotImage({
       alt={`${name} study scene`}
       fill
       sizes={sizes}
+      // Uploaded photos are served from our API with a version query string;
+      // skip the optimiser for them rather than widening images.localPatterns.
+      unoptimized={src === photoUrl}
       className={`object-cover ${className}`}
     />
   );

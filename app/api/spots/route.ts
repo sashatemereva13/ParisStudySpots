@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { createSpot, getAreaById } from "@/lib/data";
 import { validateSpot } from "@/lib/validation";
+import { revalidateSpot } from "@/lib/revalidate";
+import { withErrorHandling } from "@/lib/api";
 
-export async function POST(request: Request) {
+export const POST = withErrorHandling(async (request: Request) => {
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "Malformed JSON body" }, { status: 400 });
   const error = validateSpot(body);
@@ -28,5 +30,6 @@ export async function POST(request: Request) {
       },
       { status: 409 },
     );
+  await revalidateSpot(spot.spot);
   return NextResponse.json({ ...spot.spot, editToken: spot.editToken }, { status: 201 });
-}
+});

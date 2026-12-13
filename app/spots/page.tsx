@@ -4,7 +4,6 @@ import { getAreas, searchSpots } from "@/lib/data";
 import { SpotCard, SpotGrid } from "@/components/spot-card";
 import { EmptyState, Field, PageIntro, button, container, input, label, pageY, panel } from "@/components/ui";
 
-export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Study spots in Paris | Study Spots Paris",
   description: "Browse and filter libraries, cafés, and coworking spaces across Paris.",
