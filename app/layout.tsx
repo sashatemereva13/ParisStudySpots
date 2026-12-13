@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import SiteHeader from "@/components/site-header";
+import { container, label } from "@/components/ui";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -25,12 +21,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="flex min-h-screen flex-col">
+    <html lang="en" className={geistSans.variable}>
+      <body className="flex min-h-screen flex-col antialiased">
         <SiteHeader />
         <div className="flex-1">{children}</div>
-      <footer className="editorial-footer border-t border-stone-200 px-6 py-6 text-center text-sm text-stone-600">
-          <span>STUDY SPOTS PARIS</span><span>Made by students, for students in Paris.</span><span>Find your focus ↗</span>
+        <footer className="border-t border-line bg-surface/85">
+          <div
+            className={`${container} ${label} flex flex-col gap-2 py-6 text-ink-subtle sm:flex-row sm:justify-between`}
+          >
+            <span>Study Spots Paris</span>
+            <span>Made by students, for students in Paris</span>
+          </div>
         </footer>
       </body>
     </html>

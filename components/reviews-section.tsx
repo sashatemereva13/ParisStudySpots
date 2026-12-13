@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { PublicReview } from "@/lib/types";
+import { readTokenMap, writeTokenMap } from "@/lib/client-tokens";
+import { Field, FormMessage, button, input, panel, panelTitle } from "@/components/ui";
 
 type ReviewForm = Pick<
   PublicReview,
@@ -28,10 +30,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const getTokens = () =>
-    JSON.parse(
-      localStorage.getItem("study-spot-review-tokens") || "{}",
-    ) as Record<string, string>;
+  const getTokens = () => readTokenMap("study-spot-review-tokens");
 
   useEffect(() => {
     let active = true;
@@ -66,7 +65,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       const data: { review: PublicReview; editToken: string } =
         await response.json();
       const next = { ...getTokens(), [data.review.id]: data.editToken };
-      localStorage.setItem("study-spot-review-tokens", JSON.stringify(next));
+      writeTokenMap("study-spot-review-tokens", next);
       setReviews((current) => [data.review, ...(current || [])]);
       setForm(emptyForm);
       setNotice("Your review was added.");
@@ -126,7 +125,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       if (!response.ok) throw new Error(await responseError(response));
       const next = getTokens();
       delete next[review.id];
-      localStorage.setItem("study-spot-review-tokens", JSON.stringify(next));
+      writeTokenMap("study-spot-review-tokens", next);
       setReviews(
         (current) => current?.filter((item) => item.id !== review.id) ?? null,
       );
@@ -141,49 +140,38 @@ export function ReviewsSection({ slug }: { slug: string }) {
   }
 
   return (
-    <section className="spot-reviews mt-10">
-      <h2 className="text-xl font-semibold text-stone-900">Student reviews</h2>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="mt-3 text-sm text-green-800">
-          {notice}
-        </p>
-      )}
+    <section className="mt-16 border-t border-ink pt-6">
+      <h2 className="font-serif text-headline font-medium text-blue">Student reviews</h2>
+      <p className="mt-3 text-sm text-ink-subtle">
+        Wi-Fi, outlets, comfort: 1 = poor · 5 = great. Noise: 1 = very noisy · 5 = very quiet.
+      </p>
+      <div className="mt-3 grid gap-1">
+        {error && <FormMessage tone="error">{error}</FormMessage>}
+        {notice && <FormMessage tone="success">{notice}</FormMessage>}
+      </div>
       {reviews === null ? (
-        <p className="mt-3 text-stone-600">Loading reviews…</p>
+        <p className="mt-6 text-ink-muted">Loading reviews…</p>
       ) : reviews.length === 0 ? (
-        <p className="mt-3 text-stone-600">No reviews yet.</p>
+        <p className="mt-6 text-ink-muted">No reviews yet. Be the first to add one below.</p>
       ) : (
-        <ul className="mt-4 space-y-4">
+        <ul className="mt-6 grid gap-4">
           {reviews.map((review) => (
-            <li
-              key={review.id}
-              className="review-card"
-            >
-              <p className="font-medium text-stone-900">{review.nickname}</p>
-              <p className="mt-2 text-sm text-stone-600">
-                Wi-Fi: {review.wifi}/5 · Outlets: {review.outlets}/5 · Noise:{" "}
-                {review.noise}/5 · Comfort: {review.comfort}/5
-              </p>
-              <p className="mt-3 text-stone-700">{review.comment}</p>
+            <li key={review.id} className={panel}>
+              <p className="font-serif text-xl font-semibold text-ink">{review.nickname}</p>
+              <ul className="mt-3 flex flex-wrap gap-2" aria-label="Study scores">
+                {([["Wi-Fi", review.wifi], ["Outlets", review.outlets], ["Noise", review.noise], ["Comfort", review.comfort]] as const).map(([name, score]) => (
+                  <li key={name} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-muted">
+                    {name} <b className="font-semibold text-ink">{score}/5</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 leading-relaxed [overflow-wrap:anywhere] text-ink">{review.comment}</p>
               {getTokens()[review.id] && (
-                <div className="mt-3 flex gap-3">
-                  <button
-                    disabled={busy}
-                    onClick={() => edit(review)}
-                    className="text-sm underline"
-                  >
+                <div className="mt-4 flex gap-4">
+                  <button disabled={busy} onClick={() => edit(review)} className={button.link}>
                     Edit
                   </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => remove(review)}
-                    className="text-sm text-red-700 underline"
-                  >
+                  <button disabled={busy} onClick={() => remove(review)} className={button.danger}>
                     Delete
                   </button>
                 </div>
@@ -192,31 +180,24 @@ export function ReviewsSection({ slug }: { slug: string }) {
           ))}
         </ul>
       )}
-      <form
-        onSubmit={submit}
-        className="review-form mt-6 grid gap-3"
-      >
-        <h3 className="font-semibold">Add a review</h3>
-        <label className="grid gap-1 text-sm">
-          Nickname
+      <form onSubmit={submit} className={`${panel} mt-10 grid gap-5 border-t-2 border-t-blue`}>
+        <h3 className={panelTitle}>Add a review</h3>
+        <Field label="Nickname">
           <input
             required
             maxLength={40}
             value={form.nickname}
             onChange={(e) => setForm({ ...form, nickname: e.target.value })}
-            className="rounded border p-2"
+            className={input}
           />
-        </label>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {(["wifi", "outlets", "noise", "comfort"] as const).map((key) => (
-            <label key={key} className="grid gap-1 text-sm capitalize">
-              {key}
+        </Field>
+        <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+          {([["wifi", "Wi-Fi"], ["outlets", "Outlets"], ["noise", "Noise"], ["comfort", "Comfort"]] as const).map(([key, name]) => (
+            <Field key={key} label={name}>
               <select
                 value={form[key]}
-                onChange={(e) =>
-                  setForm({ ...form, [key]: Number(e.target.value) })
-                }
-                className="rounded border p-2"
+                onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })}
+                className={input}
               >
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n} value={n}>
@@ -224,24 +205,20 @@ export function ReviewsSection({ slug }: { slug: string }) {
                   </option>
                 ))}
               </select>
-            </label>
+            </Field>
           ))}
         </div>
-        <label className="grid gap-1 text-sm">
-          Comment
+        <Field label="Comment">
           <textarea
             required
             maxLength={500}
             value={form.comment}
             onChange={(e) => setForm({ ...form, comment: e.target.value })}
-            className="rounded border p-2"
-            rows={3}
+            className={input}
+            rows={4}
           />
-        </label>
-        <button
-          disabled={busy}
-          className="w-fit rounded bg-stone-900 px-4 py-2 text-white disabled:opacity-50"
-        >
+        </Field>
+        <button disabled={busy} className={`${button.primary} justify-self-start`}>
           {busy ? "Sending…" : "Submit review"}
         </button>
       </form>

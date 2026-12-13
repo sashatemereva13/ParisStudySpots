@@ -6,6 +6,7 @@ import { CrowdIndicator } from "@/components/crowd-indicator";
 import { ReviewsSection } from "@/components/reviews-section";
 import { SpotImage } from "@/components/spot-image";
 import { SpotOwnerControls } from "@/components/spot-owner-controls";
+import { BackLink, PageIntro, container, label, pageY, panel, panelTitle, spotTypeLabel } from "@/components/ui";
 
 export const revalidate = 60;
 
@@ -65,66 +66,68 @@ export default async function SpotPage({
     : null;
 
   return (
-    <main className="editorial-page spot-detail mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-      <Link
-        href="/spots"
-        className="text-sm text-stone-600 hover:text-stone-900"
-      >
-        ← All spots
-      </Link>
+    <main className={`${container} ${pageY} animate-paper-in`}>
+      <div className="max-w-4xl">
+        <BackLink href="/spots">All spots</BackLink>
+        <PageIntro kicker={spotTypeLabel[spot.type]} title={spot.name} lede={spot.address} />
 
-      <p className="editorial-kicker mt-8">
-        {spot.type}
-      </p>
-      <h1 className="editorial-title">{spot.name}</h1>
-      <p className="editorial-lede">{spot.address}</p>
-      <SpotOwnerControls spot={spot} areas={areas} />
-      <div className="spot-detail-photo"><SpotImage slug={spot.slug} name={spot.name} className="spot-photo" /></div>
+        <div className="relative mt-10 aspect-[16/9] overflow-hidden border border-line bg-tone-sand">
+          <SpotImage slug={spot.slug} name={spot.name} sizes="(max-width: 896px) 100vw, 896px" />
+        </div>
 
-      <dl className="spot-facts mt-8 grid gap-4 sm:grid-cols-3">
-        <div>
-          <dt className="text-sm text-stone-500">Area</dt>
-          <dd className="mt-1 font-medium text-stone-900">
-            {area ? (
-              <Link
-                href={`/areas/${area.slug}`}
-                className="underline underline-offset-4"
-              >
-                {area.name}
-              </Link>
+        <dl className="mt-10 grid gap-6 border-y border-ink py-6 sm:grid-cols-3">
+          <div>
+            <dt className={`${label} text-red`}>Area</dt>
+            <dd className="mt-2 font-medium">
+              {area ? (
+                <Link
+                  href={`/areas/${area.slug}`}
+                  className="text-blue underline underline-offset-4 transition-colors hover:text-blue-dark"
+                >
+                  {area.name}
+                </Link>
+              ) : (
+                "Unknown area"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className={`${label} text-red`}>Opening hours</dt>
+            <dd className="mt-2 font-medium">{spot.openingHours}</dd>
+          </div>
+          <div>
+            <dt className={`${label} text-red`}>Coffee price</dt>
+            <dd className="mt-2 font-medium">
+              {spot.coffeePrice === null ? "Not listed" : `€${spot.coffeePrice}`}
+            </dd>
+          </div>
+        </dl>
+
+        <SpotOwnerControls spot={spot} areas={areas} />
+
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          <section className={panel}>
+            <h2 className={panelTitle}>Student rating</h2>
+            {average === null ? (
+              <p className="mt-3 text-ink-muted">No ratings yet.</p>
             ) : (
-              "Unknown area"
+              <div className="mt-3 flex flex-wrap items-baseline gap-3">
+                <p className="text-5xl font-bold tracking-tighter text-blue">
+                  {average.toFixed(1)}
+                  <span className="ml-1 text-base font-medium tracking-normal text-ink-subtle">/5</span>
+                </p>
+                <p className="text-sm text-ink-muted">
+                  Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+                </p>
+              </div>
             )}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-stone-500">Opening hours</dt>
-          <dd className="mt-1 font-medium text-stone-900">
-            {spot.openingHours}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-stone-500">Coffee price</dt>
-          <dd className="mt-1 font-medium text-stone-900">
-            {spot.coffeePrice === null
-              ? "Not available"
-              : `€${spot.coffeePrice}`}
-          </dd>
-        </div>
-      </dl>
+          </section>
 
-      <section className="spot-rating mt-8">
-        <h2 className="font-semibold text-stone-900">Student rating</h2>
-        <p className="mt-2 text-stone-600">
-          {average === null
-            ? "No ratings yet."
-            : `${average.toFixed(1)} / 5 from ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`}
-        </p>
-      </section>
+          <CrowdIndicator slug={spot.slug} />
+        </div>
 
-      <CrowdIndicator slug={spot.slug} />
-
-      <ReviewsSection slug={spot.slug} />
+        <ReviewsSection slug={spot.slug} />
+      </div>
     </main>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { PageIntro, button, container, pageY } from "@/components/ui";
+
 export default function SpotError({
   reset,
 }: {
@@ -7,10 +9,9 @@ export default function SpotError({
   reset: () => void;
 }) {
   return (
-    <main className="editorial-page mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-      <p className="editorial-kicker">A little pause</p>
-      <h1 className="editorial-title">Could not load this study spot.</h1>
-      <button onClick={reset} className="mt-4 rounded border px-4 py-2">
+    <main className={`${container} ${pageY} animate-paper-in`}>
+      <PageIntro kicker="A little pause" title="Could not load this study spot." />
+      <button onClick={reset} className={`${button.primary} mt-8`}>
         Try again
       </button>
     </main>

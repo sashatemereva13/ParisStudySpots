@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Area, SpotType } from "@/lib/types";
+import { readTokenMap, writeTokenMap } from "@/lib/client-tokens";
+import { Field, FormMessage, button, input, panel } from "@/components/ui";
 type Errors = Record<string, string>;
 export function NewSpotForm({ areas }: { areas: Area[] }) {
   const router = useRouter();
@@ -16,21 +18,21 @@ export function NewSpotForm({ areas }: { areas: Area[] }) {
       const data = await response.json();
       if (response.status === 422) { setErrors(data.fields ?? {}); return; }
       if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
-      const tokens = JSON.parse(localStorage.getItem("study-spot-tokens") || "{}"); tokens[data.id] = data.editToken; localStorage.setItem("study-spot-tokens", JSON.stringify(tokens));
+      const tokens = readTokenMap("study-spot-tokens"); tokens[data.id] = data.editToken; writeTokenMap("study-spot-tokens", tokens);
       router.push(`/spots/${data.slug}`); router.refresh();
     } catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not suggest this spot." }); }
     finally { setBusy(false); }
   }
-  const field = "editorial-field rounded-md border border-stone-300 px-3 py-2";
-  const error = (key: string) => errors[key] && <span role="alert" className="text-sm text-red-700">{errors[key]}</span>;
-  return <form onSubmit={submit} className="suggestion-form mt-6 grid gap-4">
-    <label className="grid gap-1">Name<input name="name" required minLength={2} maxLength={100} className={field} />{error("name")}</label>
-    <label className="grid gap-1">Area<select name="areaId" required className={field}>{areas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>{error("areaId")}</label>
-    <label className="grid gap-1">Type<select name="type" className={field}><option value="library">Library</option><option value="cafe">Café</option><option value="coworking">Coworking</option><option value="other">Other</option></select>{error("type")}</label>
-    <label className="grid gap-1">Address<input name="address" required minLength={5} maxLength={200} className={field} />{error("address")}</label>
-    <label className="grid gap-1">Opening hours<input name="openingHours" required maxLength={200} className={field} />{error("openingHours")}</label>
-    <label className="grid gap-1">Coffee price in euros (optional)<input name="coffeePrice" type="number" min="0" max="1000" step="0.1" className={field} />{error("coffeePrice")}</label>
-    {errors.form && <p role="alert" className="text-sm text-red-700">{errors.form}</p>}
-    <button disabled={busy} className="w-fit rounded-md bg-stone-900 px-5 py-3 text-white disabled:opacity-50">{busy ? "Submitting…" : "Suggest this spot"}</button>
+  return <form onSubmit={submit} className={`${panel} mt-10 grid gap-5 border-t-2 border-t-blue`}>
+    <Field label="Name" error={errors.name}><input name="name" required minLength={2} maxLength={100} className={input} /></Field>
+    <div className="grid gap-5 sm:grid-cols-2">
+      <Field label="Area" error={errors.areaId}><select name="areaId" required className={input}>{areas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+      <Field label="Type" error={errors.type}><select name="type" className={input}><option value="library">Library</option><option value="cafe">Café</option><option value="coworking">Coworking</option><option value="other">Other</option></select></Field>
+    </div>
+    <Field label="Address" error={errors.address}><input name="address" required minLength={5} maxLength={200} placeholder="e.g. 10 Place du Panthéon, 75005 Paris" className={input} /></Field>
+    <Field label="Opening hours" error={errors.openingHours}><input name="openingHours" required maxLength={200} placeholder="e.g. Mon–Sat 10:00–22:00" className={input} /></Field>
+    <Field label="Coffee price in euros (optional)" error={errors.coffeePrice}><input name="coffeePrice" type="number" min="0" max="1000" step="0.1" className={input} /></Field>
+    {errors.form && <FormMessage tone="error">{errors.form}</FormMessage>}
+    <button disabled={busy} className={`${button.primary} justify-self-start`}>{busy ? "Submitting…" : "Suggest this spot"}</button>
   </form>;
 }

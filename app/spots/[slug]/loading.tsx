@@ -1,10 +1,12 @@
+import { PageIntro, container, pageY } from "@/components/ui";
+
 export default function SpotLoading() {
   return (
-    <main className="editorial-page mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14" aria-live="polite">
-      <p className="editorial-kicker">The Paris study directory</p>
-      <h1 className="editorial-title">Setting the scene…</h1>
-      <p className="editorial-lede">Loading study spot details.</p>
-      <div className="loading-paper" />
+    <main className={`${container} ${pageY}`} aria-live="polite">
+      <div className="max-w-4xl">
+        <PageIntro kicker="The Paris study directory" title="Setting the scene…" lede="Loading study spot details." />
+        <div className="mt-10 aspect-[16/9] animate-pulse border border-line bg-[repeating-linear-gradient(to_bottom,var(--color-surface)_0_31px,#dce4f2_32px_33px)]" />
+      </div>
     </main>
   );
 }

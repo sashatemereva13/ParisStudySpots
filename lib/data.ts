@@ -98,6 +98,11 @@ export async function getSpotBySlug(slug: string): Promise<Spot | null> {
   return row ? toSpot(row) : null;
 }
 
+export async function getSpotById(id: number): Promise<Spot | null> {
+  const row = await prisma.spot.findUnique({ where: { id } });
+  return row ? toSpot(row) : null;
+}
+
 export async function getSpotsByArea(areaId: number): Promise<Spot[]> {
   const rows = await prisma.spot.findMany({
     where: { areaId },
@@ -185,6 +190,7 @@ export async function createCheckIn(
 }
 
 export async function getCrowd(spotId: number) {
+  const updatedAt = new Date().toISOString();
   const since = new Date(Date.now() - 2 * 60 * 60 * 1000);
   const rows = await prisma.checkIn.groupBy({
     by: ["crowd"],
@@ -205,7 +211,7 @@ export async function getCrowd(spotId: number) {
           ([, a], [, b]) => b - a,
         )[0][0] as CheckIn["crowd"]);
 
-  return { level, counts, total };
+  return { level, counts, total, updatedAt };
 }
 
 export async function createSpot(
@@ -243,13 +249,13 @@ export async function createSpot(
   }
 }
 
-export type SpotMutationResult = "updated" | "deleted" | "not-found" | "wrong-token" | "conflict";
+export type SpotMutationResult = "updated" | "deleted" | "not-found" | "wrong-token";
 
 export async function updateSpot(id: number, token: string, input: Omit<Spot, "id" | "slug">): Promise<SpotMutationResult> {
   const result = await prisma.spot.updateMany({ where: { id, editToken: token }, data: { ...input, type: toPrismaSpotType(input.type) } });
   if (result.count) return "updated";
   const current = await prisma.spot.findUnique({ where: { id }, select: { editToken: true } });
-  return !current ? "not-found" : current.editToken ? "wrong-token" : "wrong-token";
+  return current ? "wrong-token" : "not-found";
 }
 
 export async function deleteSpot(id: number, token: string): Promise<SpotMutationResult> {
@@ -263,7 +269,6 @@ export async function searchSpots(
   query: string,
   type?: string,
   areaId?: number,
-  coffeeAvailable?: boolean,
 ): Promise<Spot[]> {
   const normalizedQuery = query.trim();
 
@@ -280,7 +285,6 @@ export async function searchSpots(
           : {},
         type ? { type: toPrismaSpotType(type as SpotType) } : {},
         areaId ? { areaId } : {},
-        coffeeAvailable ? { coffeePrice: { not: null } } : {},
       ],
     },
     orderBy: { name: "asc" },
