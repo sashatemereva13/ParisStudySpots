@@ -1,12 +1,27 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAreaById, getAreas, getReviews, getSpotBySlug, getSpots } from "@/lib/data";
+import {
+  getAreaById,
+  getAreas,
+  getPublicReviews,
+  getSpotBySlug,
+  getSpots,
+} from "@/lib/data";
 import { CrowdIndicator } from "@/components/crowd-indicator";
 import { ReviewsSection } from "@/components/reviews-section";
 import { SpotImage } from "@/components/spot-image";
 import { SpotOwnerControls } from "@/components/spot-owner-controls";
-import { BackLink, PageIntro, container, label, pageY, panel, panelTitle, spotTypeLabel } from "@/components/ui";
+import {
+  BackLink,
+  PageIntro,
+  container,
+  label,
+  pageY,
+  panel,
+  panelTitle,
+  spotTypeLabel,
+} from "@/components/ui";
 
 export const revalidate = 60;
 
@@ -53,7 +68,7 @@ export default async function SpotPage({
 
   const [area, reviews, areas] = await Promise.all([
     getAreaById(spot.areaId),
-    getReviews(spot.id),
+    getPublicReviews(spot.id),
     getAreas(),
   ]);
   const average = reviews.length
@@ -69,10 +84,19 @@ export default async function SpotPage({
     <main className={`${container} ${pageY} animate-paper-in`}>
       <div className="max-w-4xl">
         <BackLink href="/spots">All spots</BackLink>
-        <PageIntro kicker={spotTypeLabel[spot.type]} title={spot.name} lede={spot.address} />
+        <PageIntro
+          kicker={spotTypeLabel[spot.type]}
+          title={spot.name}
+          lede={spot.address}
+        />
 
         <div className="relative mt-10 aspect-[16/9] overflow-hidden border border-line bg-tone-sand">
-          <SpotImage slug={spot.slug} name={spot.name} photoUrl={spot.photoUrl} sizes="(max-width: 896px) 100vw, 896px" />
+          <SpotImage
+            slug={spot.slug}
+            name={spot.name}
+            photoUrl={spot.photoUrl}
+            sizes="(max-width: 896px) 100vw, 896px"
+          />
         </div>
 
         <dl className="mt-10 grid gap-6 border-y border-ink py-6 sm:grid-cols-3">
@@ -98,7 +122,9 @@ export default async function SpotPage({
           <div>
             <dt className={`${label} text-red`}>Coffee price</dt>
             <dd className="mt-2 font-medium">
-              {spot.coffeePrice === null ? "Not listed" : `€${spot.coffeePrice}`}
+              {spot.coffeePrice === null
+                ? "Not listed"
+                : `€${spot.coffeePrice}`}
             </dd>
           </div>
         </dl>
@@ -114,10 +140,13 @@ export default async function SpotPage({
               <div className="mt-3 flex flex-wrap items-baseline gap-3">
                 <p className="text-5xl font-bold tracking-tighter text-blue">
                   {average.toFixed(1)}
-                  <span className="ml-1 text-base font-medium tracking-normal text-ink-subtle">/5</span>
+                  <span className="ml-1 text-base font-medium tracking-normal text-ink-subtle">
+                    /5
+                  </span>
                 </p>
                 <p className="text-sm text-ink-muted">
-                  Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+                  Based on {reviews.length}{" "}
+                  {reviews.length === 1 ? "review" : "reviews"}
                 </p>
               </div>
             )}
@@ -126,7 +155,7 @@ export default async function SpotPage({
           <CrowdIndicator slug={spot.slug} />
         </div>
 
-        <ReviewsSection slug={spot.slug} />
+        <ReviewsSection slug={spot.slug} initialReviews={reviews} />
       </div>
     </main>
   );

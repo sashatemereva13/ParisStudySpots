@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { PublicReview } from "@/lib/types";
 import { readTokenMap, writeTokenMap } from "@/lib/client-tokens";
@@ -24,33 +24,25 @@ async function responseError(response: Response) {
   return data?.error || `Request failed (${response.status})`;
 }
 
-export function ReviewsSection({ slug }: { slug: string }) {
-  const [reviews, setReviews] = useState<PublicReview[] | null>(null);
+const subscribeToNothing = () => () => {};
+
+/**
+ * The server page passes the reviews as a prop, so the comments are in the first HTML.
+ * The browser only takes over for adding, editing and deleting.
+ */
+export function ReviewsSection({ slug, initialReviews }: { slug: string; initialReviews: PublicReview[] }) {
+  const [reviews, setReviews] = useState<PublicReview[]>(initialReviews);
   const [form, setForm] = useState<ReviewForm>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
-  const getTokens = () => readTokenMap("study-spot-review-tokens");
+  // False on the server and during hydration, true afterwards: the Edit and Delete buttons depend on
+  // localStorage, which the server does not have, and the first browser render must match its HTML.
+  const inBrowser = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
-  useEffect(() => {
-    let active = true;
-    fetch(`/api/spots/${slug}/reviews`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await responseError(response));
-        return response.json() as Promise<PublicReview[]>;
-      })
-      .then((items) => {
-        if (active) setReviews(items);
-      })
-      .catch((err: Error) => {
-        if (active) setError(err.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [slug]);
+  const getTokens = () => readTokenMap("study-spot-review-tokens");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,7 +60,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
         await response.json();
       const next = { ...getTokens(), [data.review.id]: data.editToken };
       writeTokenMap("study-spot-review-tokens", next);
-      setReviews((current) => [data.review, ...(current || [])]);
+      setReviews((current) => [data.review, ...current]);
       setForm(emptyForm);
       setNotice("Your review was added.");
       router.refresh();
@@ -100,9 +92,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       if (!response.ok) throw new Error(await responseError(response));
       const updated: PublicReview = await response.json();
       setReviews(
-        (current) =>
-          current?.map((item) => (item.id === updated.id ? updated : item)) ??
-          null,
+        (current) => current.map((item) => (item.id === updated.id ? updated : item)),
       );
       setNotice("Your review was updated.");
       router.refresh();
@@ -131,7 +121,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
       delete next[review.id];
       writeTokenMap("study-spot-review-tokens", next);
       setReviews(
-        (current) => current?.filter((item) => item.id !== review.id) ?? null,
+        (current) => current.filter((item) => item.id !== review.id),
       );
       setNotice("Your review was deleted.");
       router.refresh();
@@ -154,9 +144,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
         {error && <FormMessage tone="error">{error}</FormMessage>}
         {notice && <FormMessage tone="success">{notice}</FormMessage>}
       </div>
-      {reviews === null ? (
-        <p className="mt-6 text-ink-muted">Loading reviews…</p>
-      ) : reviews.length === 0 ? (
+      {reviews.length === 0 ? (
         <p className="mt-6 text-ink-muted">No reviews yet. Be the first to add one below.</p>
       ) : (
         <ul className="mt-6 grid gap-4">
@@ -171,7 +159,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
                 ))}
               </ul>
               <p className="mt-4 leading-relaxed [overflow-wrap:anywhere] text-ink">{review.comment}</p>
-              {getTokens()[review.id] && (
+              {inBrowser && getTokens()[review.id] && (
                 <div className="mt-4 flex gap-4">
                   <button disabled={busy} onClick={() => edit(review)} className={button.link}>
                     Edit

@@ -3,7 +3,9 @@ import { getAreaById, getSpotById } from "@/lib/data";
 import type { Spot } from "@/lib/types";
 
 /** Refreshes every cached page that can show this spot. */
-export async function revalidateSpot(spot: Pick<Spot, "slug" | "areaId"> | null) {
+export async function revalidateSpot(
+  spot: Pick<Spot, "slug" | "areaId"> | null,
+) {
   revalidatePath("/");
   revalidatePath("/spots");
   if (!spot) return;

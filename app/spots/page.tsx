@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getAreas, searchSpots } from "@/lib/data";
+import { parseId, parseSpotType } from "@/lib/validation";
 import { SpotCard, SpotGrid } from "@/components/spot-card";
 import { EmptyState, Field, PageIntro, button, container, input, label, pageY, panel } from "@/components/ui";
 
@@ -9,14 +10,14 @@ export const metadata: Metadata = {
   description: "Browse and filter libraries, cafés, and coworking spaces across Paris.",
 };
 
-type Props = { searchParams: Promise<{ q?: string; type?: string; area?: string }> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function SpotsPage({ searchParams }: Props) {
   const params = await searchParams;
-  const q = params.q ?? "";
-  const type = params.type ?? "";
-  const area = params.area ?? "";
-  const [areas, spots] = await Promise.all([getAreas(), searchSpots(q, type || undefined, area ? Number(area) : undefined)]);
+  const q = typeof params.q === "string" ? params.q : "";
+  const type = parseSpotType(params.type);
+  const area = parseId(params.area);
+  const [areas, spots] = await Promise.all([getAreas(), searchSpots(q, type, area)]);
   const areaName = (id: number) => areas.find((item) => item.id === id)?.name;
 
   return (

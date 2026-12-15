@@ -3,7 +3,14 @@ import {
   type Crowd as PrismaCrowd,
   type SpotType as PrismaSpotType,
 } from "@/generated/prisma/client";
-import type { Area, CheckIn, Review, Spot, SpotInput, SpotType } from "@/lib/types";
+import type {
+  Area,
+  CheckIn,
+  Review,
+  Spot,
+  SpotInput,
+  SpotType,
+} from "@/lib/types";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 
@@ -45,7 +52,9 @@ function toSpot(row: {
     address: row.address,
     openingHours: row.openingHours,
     coffeePrice: row.coffeePrice,
-    photoUrl: row.photo ? `/api/spots/id/${row.id}/photo?v=${row.photo.updatedAt.getTime()}` : null,
+    photoUrl: row.photo
+      ? `/api/spots/id/${row.id}/photo?v=${row.photo.updatedAt.getTime()}`
+      : null,
   };
 }
 
@@ -104,18 +113,29 @@ export async function getAreaBySlug(slug: string): Promise<Area | null> {
 }
 
 export async function getSpots(): Promise<Spot[]> {
-  const rows = await prisma.spot.findMany({ orderBy: { id: "asc" }, include: withPhotoStamp });
+  const rows = await prisma.spot.findMany({
+    orderBy: { id: "asc" },
+    include: withPhotoStamp,
+  });
   return rows.map(toSpot);
 }
 
 /** Wrapped in React's cache(): the spot layout, generateMetadata and the page share one query per request. */
-export const getSpotBySlug = cache(async (slug: string): Promise<Spot | null> => {
-  const row = await prisma.spot.findUnique({ where: { slug }, include: withPhotoStamp });
-  return row ? toSpot(row) : null;
-});
+export const getSpotBySlug = cache(
+  async (slug: string): Promise<Spot | null> => {
+    const row = await prisma.spot.findUnique({
+      where: { slug },
+      include: withPhotoStamp,
+    });
+    return row ? toSpot(row) : null;
+  },
+);
 
 export async function getSpotById(id: number): Promise<Spot | null> {
-  const row = await prisma.spot.findUnique({ where: { id }, include: withPhotoStamp });
+  const row = await prisma.spot.findUnique({
+    where: { id },
+    include: withPhotoStamp,
+  });
   return row ? toSpot(row) : null;
 }
 
@@ -142,11 +162,16 @@ export async function getPublicReviews(spotId: number) {
   );
 }
 
+/** Copies only the fields a visitor may write, so a request can never set id, spotId or createdAt. */
+function reviewFields({ nickname, wifi, outlets, noise, comfort, comment }: ReviewInput): ReviewInput {
+  return { nickname, wifi, outlets, noise, comfort, comment };
+}
+
 export async function createReview(
   input: ReviewInput & { spotId: number },
 ): Promise<Review> {
   const row = await prisma.review.create({
-    data: { ...input, editToken: crypto.randomUUID() },
+    data: { ...reviewFields(input), spotId: input.spotId, editToken: crypto.randomUUID() },
   });
   return toReview(row);
 }
@@ -162,7 +187,7 @@ export async function updateReview(
 > {
   const updated = await prisma.review.updateMany({
     where: { id, editToken },
-    data: input,
+    data: reviewFields(input),
   });
   if (updated.count === 1) {
     const row = await prisma.review.findUniqueOrThrow({ where: { id } });
@@ -177,7 +202,10 @@ export async function updateReview(
 }
 
 export async function getReviewSpotId(id: number): Promise<number | null> {
-  const review = await prisma.review.findUnique({ where: { id }, select: { spotId: true } });
+  const review = await prisma.review.findUnique({
+    where: { id },
+    select: { spotId: true },
+  });
   return review?.spotId ?? null;
 }
 
@@ -271,23 +299,49 @@ export async function createSpot(
   }
 }
 
-export type SpotMutationResult = "updated" | "deleted" | "not-found" | "wrong-token";
+export type SpotMutationResult =
+  | "updated"
+  | "deleted"
+  | "not-found"
+  | "wrong-token";
 
-export async function updateSpot(id: number, token: string, input: SpotInput): Promise<SpotMutationResult> {
+export async function updateSpot(
+  id: number,
+  token: string,
+  input: SpotInput,
+): Promise<SpotMutationResult> {
   const { name, areaId, type, address, openingHours, coffeePrice } = input;
   const result = await prisma.spot.updateMany({
     where: { id, editToken: token },
-    data: { name, areaId, address, openingHours, coffeePrice, type: toPrismaSpotType(type) },
+    data: {
+      name,
+      areaId,
+      address,
+      openingHours,
+      coffeePrice,
+      type: toPrismaSpotType(type),
+    },
   });
   if (result.count) return "updated";
-  const current = await prisma.spot.findUnique({ where: { id }, select: { editToken: true } });
+  const current = await prisma.spot.findUnique({
+    where: { id },
+    select: { editToken: true },
+  });
   return current ? "wrong-token" : "not-found";
 }
 
-export async function deleteSpot(id: number, token: string): Promise<SpotMutationResult> {
-  const result = await prisma.spot.deleteMany({ where: { id, editToken: token } });
+export async function deleteSpot(
+  id: number,
+  token: string,
+): Promise<SpotMutationResult> {
+  const result = await prisma.spot.deleteMany({
+    where: { id, editToken: token },
+  });
   if (result.count) return "deleted";
-  const current = await prisma.spot.findUnique({ where: { id }, select: { id: true } });
+  const current = await prisma.spot.findUnique({
+    where: { id },
+    select: { id: true },
+  });
   return current ? "wrong-token" : "not-found";
 }
 
@@ -320,14 +374,25 @@ export async function searchSpots(
   return rows.map(toSpot);
 }
 
-async function ownsSpot(id: number, token: string): Promise<"ok" | "not-found" | "wrong-token"> {
-  const spot = await prisma.spot.findUnique({ where: { id }, select: { editToken: true } });
+async function ownsSpot(
+  id: number,
+  token: string,
+): Promise<"ok" | "not-found" | "wrong-token"> {
+  const spot = await prisma.spot.findUnique({
+    where: { id },
+    select: { editToken: true },
+  });
   if (!spot) return "not-found";
-  return spot.editToken !== null && spot.editToken === token ? "ok" : "wrong-token";
+  return spot.editToken !== null && spot.editToken === token
+    ? "ok"
+    : "wrong-token";
 }
 
 export async function getSpotPhoto(spotId: number) {
-  return prisma.spotPhoto.findUnique({ where: { spotId }, select: { data: true, mimeType: true } });
+  return prisma.spotPhoto.findUnique({
+    where: { spotId },
+    select: { data: true, mimeType: true },
+  });
 }
 
 export async function setSpotPhoto(
@@ -346,7 +411,10 @@ export async function setSpotPhoto(
   return "updated";
 }
 
-export async function deleteSpotPhoto(spotId: number, token: string): Promise<SpotMutationResult> {
+export async function deleteSpotPhoto(
+  spotId: number,
+  token: string,
+): Promise<SpotMutationResult> {
   const owner = await ownsSpot(spotId, token);
   if (owner !== "ok") return owner;
   await prisma.spotPhoto.deleteMany({ where: { spotId } });
